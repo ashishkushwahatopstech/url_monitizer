@@ -1,0 +1,40 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Linkly - Simple URL Monetization{% endblock %}
+
+{% block content %}
+<div class="container d-flex flex-column align-items-center justify-content-center flex-grow-1 text-center py-5">
+    <div style="max-width: 720px;">
+        <!-- Clean minimal logo/concept badge -->
+        <div class="mb-4">
+            <span class="badge bg-light text-secondary border px-3 py-2 rounded-pill small uppercase tracking-wider">🔗 Simple Link Solutions</span>
+        </div>
+        
+        <!-- Modern typography hero -->
+        <h1 class="display-3 fw-bold text-dark tracking-tight mb-3">
+            Shorten URLs.<br>
+            Earn on every click.
+        </h1>
+        
+        <p class="fs-5 text-muted mb-5 leading-relaxed px-md-5">
+            A minimalist link management system offering secure redirection, custom system alias domains, detailed geolocation tracking, and simple test-mode payouts [1].
+        </p>
+
+        <!-- CTA Options -->
+        <div class="d-flex flex-column flex-sm-row justify-content-center align-items-center gap-3">
+            {% if user.is_authenticated %}
+                <a href="{% url 'links:dashboard' %}" class="btn btn-dark btn-lg px-5 py-3 shadow-sm rounded">
+                    Go to Dashboard
+                </a>
+            {% else %}
+                <a href="{% url 'register' %}" class="btn btn-dark btn-lg px-5 py-3 shadow-sm rounded">
+                    Get Started Free
+                </a>
+                <a href="{% url 'login' %}" class="btn btn-outline-secondary btn-lg px-5 py-3 rounded">
+                    Login
+                </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

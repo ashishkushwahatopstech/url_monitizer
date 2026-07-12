@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Transaction Receipt - Linkly</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            color: #333;
+            margin: 0;
+            padding: 40px;
+        }
+        .header-table {
+            width: 100%;
+            border-bottom: 2px solid #ddd;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        .company-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #111;
+        }
+        .receipt-label {
+            text-align: right;
+            font-size: 18px;
+            font-weight: bold;
+            color: #28a745;
+        }
+        .info-section {
+            margin-bottom: 30px;
+        }
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .info-table td {
+            padding: 8px 0;
+            vertical-align: top;
+        }
+        .info-table td.label {
+            font-weight: bold;
+            color: #666;
+            width: 150px;
+        }
+        .summary-card {
+            background-color: #f8f9fa;
+            border: 1px solid #eee;
+            border-radius: 5px;
+            padding: 20px;
+            margin-top: 40px;
+            text-align: right;
+        }
+        .summary-title {
+            font-size: 14px;
+            color: #777;
+            margin-bottom: 5px;
+        }
+        .summary-amount {
+            font-size: 28px;
+            font-weight: bold;
+            color: #111;
+        }
+        .footer {
+            margin-top: 100px;
+            text-align: center;
+            font-size: 12px;
+            color: #888;
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+        }
+        @media print {
+            body { padding: 0; }
+        }
+    </style>
+</head>
+<body onload="window.print()"> <!-- Automatic print popup on manual HTML fallback view -->
+    <table class="header-table">
+        <tr>
+            <td class="company-title">🔗 Linkly Monetizer Platform</td>
+            <td class="receipt-label">PAYMENT RECEIPT</td>
+        </tr>
+    </table>
+
+    <div class="info-section">
+        <table class="info-table">
+            <tr>
+                <td class="label">Date of Issue:</td>
+                <td>{{ payout.requested_at|date:"F d, Y H:i" }} UTC</td>
+            </tr>
+            <tr>
+                <td class="label">Recipient User:</td>
+                <td>{{ payout.user.username }} (ID: #{{ payout.user.id }})</td>
+            </tr>
+            <tr>
+                <td class="label">Payment Method:</td>
+                <td>{{ payout.get_method_display }} Transfer</td>
+            </tr>
+            <tr>
+                <td class="label">Transaction ID:</td>
+                <td style="font-family: monospace;">{{ payout.provider_reference }}</td>
+            </tr>
+            <tr>
+                <td class="label">Payment Status:</td>
+                <td style="color: #28a745; font-weight: bold;">{{ payout.get_status_display }}</td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="summary-card">
+        <div class="summary-title">Total Funds Credited</div>
+        <div class="summary-amount">${{ payout.amount|stringformat:".2f" }} USD</div>
+    </div>
+
+    <div class="footer">
+        <p>This is a system-generated transaction receipt issued by the Linkly Shortener Platform.</p>
+        <p>Support Query Reference: support@linklydomain.com</p>
+    </div>
+</body>
+</html>

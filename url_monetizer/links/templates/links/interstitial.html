@@ -1,0 +1,94 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Redirecting... - Linkly{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0 text-center p-4">
+                <div class="mb-3">
+                    <span class="badge bg-light text-dark border">Sponsored Link</span>
+                </div>
+                <h3 class="fw-bold mb-3">You are almost there!</h3>
+                <p class="text-muted mb-4">Please wait a few moments while we retrieve your secure destination link.</p>
+
+                <!-- Timer / Button Section -->
+                <div class="my-4">
+                    <div id="countdown-wrapper" class="mb-3">
+                        <div class="spinner-border text-primary mb-2" role="status" id="loading-spinner">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <h4 class="fw-bold" id="timer-text">Ready in <span id="seconds">5</span> seconds...</h4>
+                    </div>
+                    
+                    <button id="skip-btn" class="btn btn-success btn-lg px-5 py-3 d-none" onclick="completeMonetization()">
+                        ⚡ Skip Ad & Proceed
+                    </button>
+                    
+                    <div id="error-alert" class="alert alert-danger d-none mt-3"></div>
+                </div>
+
+                <hr class="text-muted my-4">
+                <p class="small text-muted mb-0">By proceeding, you support the content creator who shared this link.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let timeLeft = 5;
+    const secondsSpan = document.getElementById('seconds');
+    const timerText = document.getElementById('timer-text');
+    const skipBtn = document.getElementById('skip-btn');
+    const spinner = document.getElementById('loading-spinner');
+    const errorAlert = document.getElementById('error-alert');
+
+    // Countdown Timer Loop
+    const interval = setInterval(() => {
+        timeLeft--;
+        if (timeLeft > 0) {
+            secondsSpan.textContent = timeLeft;
+        } else {
+            clearInterval(interval);
+            spinner.classList.add('d-none');
+            timerText.classList.add('d-none');
+            skipBtn.classList.remove('d-none');
+        }
+    }, 1000);
+
+    // Call the validation completion endpoint securely
+    function completeMonetization() {
+        skipBtn.disabled = true;
+        skipBtn.textContent = "Processing...";
+
+        fetch("{% url 'links:monetize_complete' link.id %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            }
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Failed validation check. Please try reloading.");
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (data.destination) {
+                // Perform final redirection only after receiving target from secure API response
+                window.location.href = data.destination;
+            } else {
+                throw new Error("Invalid server routing returned.");
+            }
+        })
+        .catch(err => {
+            errorAlert.textContent = err.message;
+            errorAlert.classList.remove('d-none');
+            skipBtn.disabled = false;
+            skipBtn.textContent = "Skip Ad & Proceed";
+        });
+    }
+</script>
+{% endblock %}

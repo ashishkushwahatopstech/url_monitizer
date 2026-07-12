@@ -1,0 +1,128 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Wallet Dashboard - Linkly{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row g-4">
+        <!-- Balance Card & Form -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 mb-4 bg-dark text-white">
+                <div class="card-body p-4 text-center">
+                    <h6 class="text-uppercase text-white-50 small mb-2 fw-bold">Available Balance</h6>
+                    <div class="display-4 fw-bold mb-3">${{ wallet.balance|stringformat:".6f" }}</div>
+                    <p class="small text-white-50 mb-0">Earnings accrue from verified interstitial visits.</p>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <h5 class="card-title fw-bold mb-3">Withdraw Funds</h5>
+                    <form method="post" action="{% url 'links:create_withdrawal' %}">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label for="id_amount" class="form-label small fw-bold">Amount to Withdraw ($)</label>
+                            <input type="number" name="amount" id="id_amount" class="form-control" step="0.01" min="{{ minimum_limit }}" max="{{ wallet.balance }}" required placeholder="0.00">
+                            <div class="form-text text-muted" style="font-size: 0.75rem;">Minimum withdrawal threshold is ${{ minimum_limit|stringformat:".2f" }}.</div>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100 py-2" {% if wallet.balance < minimum_limit %}disabled{% endif %}>
+                            💸 Initiate Stripe Payout
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ledger Entries & Withdrawal requests logs -->
+        <div class="col-lg-8">
+            <!-- Withdrawal Requests Log -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-body p-4">
+                    <h5 class="card-title fw-bold mb-3">Withdrawal Payout Requests</h5>
+                    {% if withdrawal_requests %}
+                        <div class="table-responsive">
+                            <table class="table align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Amount</th>
+                                        <th>Status</th>
+                                        <th>Reference ID</th>
+                                        <th class="text-end">Receipt</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for req in withdrawal_requests %}
+                                        <tr>
+                                            <td><small class="text-muted">{{ req.requested_at|date:"M d, Y H:i" }}</small></td>
+                                            <td class="fw-bold">${{ req.amount|stringformat:".2f" }}</td>
+                                            <td>
+                                                {% if req.status == 'paid' %}
+                                                    <span class="badge bg-success">Paid</span>
+                                                {% elif req.status == 'pending' %}
+                                                    <span class="badge bg-warning text-dark">Pending</span>
+                                                {% else %}
+                                                    <span class="badge bg-danger">Failed</span>
+                                                {% endif %}
+                                            </td>
+                                            <td><small class="font-monospace text-muted">{{ req.provider_reference|default:"--" }}</small></td>
+                                            <td class="text-end">
+                                                {% if req.status == 'paid' %}
+                                                    <a href="{% url 'links:withdrawal_slip' req.id %}" target="_blank" class="btn btn-sm btn-outline-dark py-0 px-2" style="font-size: 0.8rem;">
+                                                        📥 PDF Slip
+                                                    </a>
+                                                {% else %}
+                                                    <span class="text-muted small">--</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted small my-3 text-center">No withdrawal requests filed yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Ledger Entries History Log -->
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <h5 class="card-title fw-bold mb-3">Transaction History Ledger</h5>
+                    {% if ledger_entries %}
+                        <div class="table-responsive">
+                            <table class="table align-middle table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Timestamp</th>
+                                        <th>Transaction Type</th>
+                                        <th class="text-end">Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for entry in ledger_entries %}
+                                        <tr>
+                                            <td><small class="text-muted">{{ entry.created_at|date:"M d, Y H:i" }}</small></td>
+                                            <td>
+                                                <span class="badge {% if entry.kind == 'earning' %}bg-success-subtle text-success{% elif entry.kind == 'withdrawal' %}bg-danger-subtle text-danger{% else %}bg-secondary-subtle text-secondary{% endif %}">
+                                                    {{ entry.get_kind_display }}
+                                                </span>
+                                            </td>
+                                            <td class="text-end fw-bold {% if entry.amount < 0 %}text-danger{% else %}text-success{% endif %}">
+                                                {% if entry.amount > 0 %}+{% endif %}${{ entry.amount|stringformat:".6f" }}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted small my-3 text-center">No transactions registered in ledger logs yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

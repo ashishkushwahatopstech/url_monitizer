@@ -1,0 +1,266 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Dashboard - Linkly{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <!-- Create Form Column -->
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <h5 class="card-title mb-3 fw-bold">Shorten a New URL</h5>
+                    <form method="post" id="create-link-form">
+                        {% csrf_token %}
+                        
+                        <!-- Destination URL -->
+                        <div class="mb-3">
+                            <label for="{{ form.original_url.id_for_label }}" class="form-label fw-bold small">{{ form.original_url.label }}</label>
+                            {{ form.original_url }}
+                            {% if form.original_url.errors %}
+                                <div class="text-danger small mt-1">{% for error in form.original_url.errors %}{{ error }}{% endfor %}</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Domain Prefix choice -->
+                        <div class="mb-3">
+                            <label for="{{ form.domain.id_for_label }}" class="form-label fw-bold small">{{ form.domain.label }}</label>
+                            {{ form.domain }}
+                            {% if form.domain.errors %}
+                                <div class="text-danger small mt-1">{% for error in form.domain.errors %}{{ error }}{% endfor %}</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Custom Suffix -->
+                        <div class="mb-3">
+                            <label for="{{ form.custom_alias.id_for_label }}" class="form-label fw-bold small">{{ form.custom_alias.label }}</label>
+                            {{ form.custom_alias }}
+                            <div class="form-text text-muted" style="font-size: 0.75rem;">{{ form.custom_alias.help_text }}</div>
+                            {% if form.custom_alias.errors %}
+                                <div class="text-danger small mt-1">{% for error in form.custom_alias.errors %}{{ error }}{% endfor %}</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Password Protection -->
+                        <div class="mb-3">
+                            <label for="{{ form.raw_password.id_for_label }}" class="form-label fw-bold small">{{ form.raw_password.label }}</label>
+                            {{ form.raw_password }}
+                            <div class="form-text text-muted" style="font-size: 0.75rem;">{{ form.raw_password.help_text }}</div>
+                            {% if form.raw_password.errors %}
+                                <div class="text-danger small mt-1">{% for error in form.raw_password.errors %}{{ error }}{% endfor %}</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Expiration toggle (New) -->
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                {{ form.has_expiry }}
+                                <label class="form-check-label fw-bold small" for="{{ form.has_expiry.id_for_label }}">Set Expiration Date?</label>
+                            </div>
+                        </div>
+
+                        <!-- Calendar DateTime Input Field Wrapper (New) -->
+                        <div class="mb-3 d-none" id="expiry-calendar-wrapper">
+                            <label for="{{ form.expires_at.id_for_label }}" class="form-label fw-bold small">Choose Expiration Date/Time</label>
+                            {{ form.expires_at }}
+                            {% if form.expires_at.errors %}
+                                <div class="text-danger small mt-1">{% for error in form.expires_at.errors %}{{ error }}{% endfor %}</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Monetization Check -->
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                {{ form.is_monetized }}
+                                <label class="form-check-label fw-bold small" for="{{ form.is_monetized.id_for_label }}">Monetize this link (CPM Ads)</label>
+                            </div>
+                        </div>
+
+                        <!-- CPM Input Field Wrapper -->
+                        <div class="mb-3 d-none" id="cpm-input-wrapper">
+                            <label for="{{ form.cpm_rate.id_for_label }}" class="form-label fw-bold small">{{ form.cpm_rate.label }} ($ CPM)</label>
+                            {{ form.cpm_rate }}
+                            {% if form.cpm_rate.errors %}
+                                <div class="text-danger small mt-1">{% for error in form.cpm_rate.errors %}{{ error }}{% endfor %}</div>
+                            {% endif %}
+                        </div>
+
+                        <button type="submit" class="btn btn-success w-100 py-2">Create Link</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Links List Column -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <h5 class="card-title mb-3 fw-bold">Your Shortened Links</h5>
+                    {% if links %}
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Shortened Link</th>
+                                        <th>Original URL</th>
+                                        <th>Clicks</th>
+                                        <th>Monetized</th>
+                                        <th>Expiry</th>
+                                        <th class="text-end" style="min-width: 150px;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for link in links %}
+                                        <tr>
+                                            <td>
+                                                <div class="text-primary fw-bold" style="font-size: 0.95rem;">
+                                                    {% if link.domain %}
+                                                    <a href="http://{{ link.domain }}/{{ link.get_effective_code }}" target="_blank" rel="noopener noreferrer">{{ link.domain }}/{{ link.get_effective_code }}</a>
+                                                        
+                                                    {% else %}
+                                                    <a href="http://{{ request.get_host }}/{{ link.get_effective_code }}" target="_blank" rel="noopener noreferrer">{{ request.get_host }}/{{ link.get_effective_code }}</a>
+                                                        
+                                                    {% endif %}
+                                                </div>
+                                                <input type="hidden" id="target-url-{{ link.id }}" value="{% if link.domain %}http://{{ link.domain }}/{{ link.get_effective_code }}/{% else %}http://{{ request.get_host }}/{{ link.get_effective_code }}/{% endif %}">
+                                                <button type="button" id="copy-btn-{{ link.id }}" class="btn btn-sm btn-outline-secondary py-0 px-2 mt-1" style="font-size: 0.75rem;" onclick="copyToClipboard('{{ link.id }}')">
+                                                    📋 Copy
+                                                </button>
+                                            </td>
+                                            <td class="text-truncate" style="max-width: 140px;">
+                                                <span title="{{ link.original_url }}" class="small text-muted">{{ link.original_url }}</span>
+                                            </td>
+                                            <td>
+                                                <strong>{{ link.total_clicks }}</strong>
+                                                <div class="text-muted small" style="font-size: 0.72rem;">
+                                                    {{ link.unique_clicks }} unique
+                                                </div>
+                                            </td>
+                                            <td>
+                                                {% if link.is_monetized %}
+                                                    <span class="badge bg-success" style="font-size: 0.75rem;">Yes (${{ link.cpm_rate }})</span>
+                                                {% else %}
+                                                    <span class="badge bg-secondary" style="font-size: 0.75rem;">No</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if link.expires_at %}
+                                                    <small class="text-muted" style="font-size: 0.75rem;">{{ link.expires_at|date:"M d, H:i" }}</small>
+                                                {% else %}
+                                                    <small class="text-muted" style="font-size: 0.75rem;">Never</small>
+                                                {% endif %}
+                                            </td>
+                                            <td class="text-end">
+                                                <div class="d-flex justify-content-end align-items-center gap-1">
+                                                    <a href="{% url 'links:link_stats' link.id %}" class="btn btn-sm btn-outline-primary py-1 px-2" style="font-size: 0.8rem;">Stats</a>
+                                                    
+                                                    <!-- Secure Deletion Control POST Action -->
+                                                    <form action="{% url 'links:delete_link' link.id %}" method="post" class="m-0 d-inline" onsubmit="return confirm('Are you sure you want to delete this link?');">
+                                                        {% csrf_token %}
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger py-1 px-2" style="font-size: 0.8rem;">Delete</button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <p class="text-muted mb-0">No links created yet. Use the form on the left to shorten your first link!</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Dynamic Interactivity & Clipboard Script -->
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const hasExpiryCheck = document.getElementById("id_has_expiry");
+        const expiryCalendarWrapper = document.getElementById("expiry-calendar-wrapper");
+
+        const isMonetizedCheck = document.getElementById("id_is_monetized");
+        const cpmInputWrapper = document.getElementById("cpm-input-wrapper");
+
+        // 1. Calendar Slider Function
+        function toggleExpiryField() {
+            if (hasExpiryCheck.checked) {
+                expiryCalendarWrapper.classList.remove("d-none");
+            } else {
+                expiryCalendarWrapper.classList.add("d-none");
+                document.getElementById("id_expires_at").value = ""; // Clean input on collapse
+            }
+        }
+
+        // 2. CPM Rate Slider Function
+        function toggleCpmField() {
+            if (isMonetizedCheck.checked) {
+                cpmInputWrapper.classList.remove("d-none");
+            } else {
+                cpmInputWrapper.classList.add("d-none");
+            }
+        }
+
+        // Initialize state on page load
+        toggleExpiryField();
+        toggleCpmField();
+
+        // Bind interactive event listeners
+        hasExpiryCheck.addEventListener("change", toggleExpiryField);
+        isMonetizedCheck.addEventListener("change", toggleCpmField);
+    });
+
+    // Clipboard handlers
+    function copyToClipboard(linkId) {
+        const inputElement = document.getElementById('target-url-' + linkId);
+        const copyText = inputElement.value;
+        const copyButton = document.getElementById('copy-btn-' + linkId);
+
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(copyText).then(() => {
+                triggerCopyUI(copyButton);
+            }).catch(err => {
+                console.error('Clipboard API execution failed: ', err);
+                fallbackCopyToClipboard(copyText, copyButton);
+            });
+        } else {
+            fallbackCopyToClipboard(copyText, copyButton);
+        }
+    }
+
+    function fallbackCopyToClipboard(text, buttonElement) {
+        const textArea = document.createElement("textarea");
+        textArea.value = text;
+        textArea.style.position = "fixed"; 
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        try {
+            const successful = document.execCommand('copy');
+            if (successful) {
+                triggerCopyUI(buttonElement);
+            }
+        } catch (err) {
+            console.error('Fallback copy failed: ', err);
+        }
+        document.body.removeChild(textArea);
+    }
+
+    function triggerCopyUI(button) {
+        const originalHTML = button.innerHTML;
+        button.innerHTML = "✓ Copied!";
+        button.classList.remove('btn-outline-secondary');
+        button.classList.add('btn-success', 'text-white');
+        
+        setTimeout(() => {
+            button.innerHTML = originalHTML;
+            button.classList.remove('btn-success', 'text-white');
+            button.classList.add('btn-outline-secondary');
+        }, 1800);
+    }
+</script>
+{% endblock %}

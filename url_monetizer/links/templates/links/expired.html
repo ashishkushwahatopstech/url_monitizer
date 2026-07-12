@@ -1,0 +1,20 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Link Expired - Linkly{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 text-center">
+            <div class="p-5 bg-white rounded shadow-sm border">
+                <div class="display-1 text-danger mb-4">⏳</div>
+                <h2 class="fw-bold mb-3">This Link Has Expired</h2>
+                <p class="text-muted mb-4">
+                    The lifespan set by the link creator has passed. We can no longer redirect you to the destination.
+                </p>
+                <a href="{% url 'home' %}" class="btn btn-primary px-4">Go to Home</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
